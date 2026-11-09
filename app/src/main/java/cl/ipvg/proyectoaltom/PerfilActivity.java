@@ -1,0 +1,213 @@
+package cl.ipvg.proyectoaltom;
+
+import android.app.Dialog;
+import android.content.Intent;
+import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
+import android.os.Bundle;
+import android.view.ViewGroup;
+import android.view.Window;
+import android.widget.Button;
+import android.widget.ImageButton;
+import android.widget.ImageView;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import androidx.appcompat.app.AppCompatActivity;
+
+import com.bumptech.glide.Glide;
+import com.google.android.gms.auth.api.signin.GoogleSignIn;
+import com.google.android.gms.auth.api.signin.GoogleSignInOptions;
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseUser;
+import com.google.firebase.firestore.DocumentSnapshot;
+import com.google.firebase.firestore.FirebaseFirestore;
+
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+
+public class PerfilActivity extends AppCompatActivity {
+
+    private ImageView ivFotoPerfil;
+    private TextView tvNombre, tvCorreo, tvMisPedidos, tvIrACarritoPerfil, tvMetodosPago;
+    private Button btnCerrarSesion;
+    private ImageButton btnVolver;
+    private FirebaseFirestore db;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        setContentView(R.layout.activity_perfil);
+
+        db = FirebaseFirestore.getInstance();
+
+        ivFotoPerfil = findViewById(R.id.ivFotoPerfil);
+        tvNombre = findViewById(R.id.tvNombre);
+        tvCorreo = findViewById(R.id.tvCorreo);
+        tvMisPedidos = findViewById(R.id.tvMisPedidos);
+        tvIrACarritoPerfil = findViewById(R.id.tvIrACarritoPerfil);
+        tvMetodosPago = findViewById(R.id.tvMetodosPago);
+        btnCerrarSesion = findViewById(R.id.btnCerrarSesion);
+        btnVolver = findViewById(R.id.btnVolver);
+
+        FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
+        if (user != null) {
+            tvNombre.setText(user.getDisplayName() != null && !user.getDisplayName().isEmpty() ? user.getDisplayName() : "Usuario ALTOM");
+            tvCorreo.setText(user.getEmail() != null && !user.getEmail().isEmpty() ? user.getEmail() : "cuenta.altom@gmail.com");
+
+            if (user.getPhotoUrl() != null) {
+                Glide.with(this)
+                        .load(user.getPhotoUrl())
+                        .circleCrop()
+                        .into(ivFotoPerfil);
+            }
+        } else {
+            tvNombre.setText("Profesor / Evaluador ALTOM");
+            tvCorreo.setText("modo.evaluacion@altom.cl");
+        }
+
+        btnVolver.setOnClickListener(v -> finish());
+
+        if (tvIrACarritoPerfil != null) {
+            tvIrACarritoPerfil.setOnClickListener(v -> {
+                startActivity(new Intent(PerfilActivity.this, Carrito.class));
+            });
+        }
+
+        // Consultar pedidos en Firebase Firestore o historial de sesión
+        tvMisPedidos.setOnClickListener(v -> cargarYMostrarPedidos(user));
+
+        if (tvMetodosPago != null) {
+            tvMetodosPago.setOnClickListener(v -> mostrarModalAltom(
+                    "Métodos de Pago ALTOM",
+                    "Pasarelas y medios disponibles",
+                    "• Webpay Plus (Transbank) - Débito Redcompra y CuentaRUT [Simulado en App]\n" +
+                    "• Tarjetas de Crédito Bancarias (Visa, Mastercard) [Simulado en App]\n" +
+                    "• Mercado Pago Chile / Onepay QR [Simulado en App]\n" +
+                    "• Transferencia Bancaria Electrónica\n" +
+                    "• Pago presencial POS / Efectivo en taller ALTOM"
+            ));
+        }
+
+        btnCerrarSesion.setOnClickListener(v -> {
+            CarritoManager.getInstance().vaciarCarrito();
+            FirebaseAuth.getInstance().signOut();
+
+            GoogleSignInOptions gso = new GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN).build();
+            GoogleSignIn.getClient(PerfilActivity.this, gso).signOut().addOnCompleteListener(task -> {
+                Intent intent = new Intent(PerfilActivity.this, MainActivity.class);
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+                startActivity(intent);
+                finish();
+            });
+        });
+    }
+
+    @SuppressWarnings("unchecked")
+    private void cargarYMostrarPedidos(FirebaseUser user) {
+        String uid = (user != null) ? user.getUid() : "invitado_demo";
+
+        db.collection("pedidos")
+                .whereEqualTo("usuarioId", uid)
+                .get()
+                .addOnSuccessListener(queryDocumentSnapshots -> {
+                    if (!queryDocumentSnapshots.isEmpty()) {
+                        StringBuilder detalle = new StringBuilder();
+                        int contador = 1;
+                        for (DocumentSnapshot doc : queryDocumentSnapshots) {
+                            String estado = doc.getString("estado") != null ? doc.getString("estado") : "Pendiente";
+                            String orden = doc.getString("ordenCompra");
+                            String auth = doc.getString("codigoAutorizacion");
+                            String metodo = doc.getString("metodoPago");
+                            double total = doc.getDouble("total") != null ? doc.getDouble("total") : 0.0;
+
+                            detalle.append("Pedido #").append(contador++)
+                                    .append(orden != null ? " [" + orden + "]" : "")
+                                    .append("\nEstado: ").append(estado);
+
+                            if (metodo != null) {
+                                detalle.append("\nMedio: ").append(metodo);
+                            }
+                            if (auth != null) {
+                                detalle.append(" | Auth: #").append(auth);
+                            }
+                            detalle.append("\nServicios:\n");
+
+                            Object itemsObj = doc.get("items");
+                            if (itemsObj instanceof List) {
+                                List<Map<String, Object>> items = (List<Map<String, Object>>) itemsObj;
+                                for (Map<String, Object> item : items) {
+                                    String nombre = item.get("nombre") != null ? String.valueOf(item.get("nombre")) : "Servicio";
+                                    long cantidad = item.get("cantidad") instanceof Number ? ((Number) item.get("cantidad")).longValue() : 1L;
+                                    detalle.append("   • ").append(nombre).append(" (x").append(cantidad).append(")\n");
+                                }
+                            }
+                            detalle.append(String.format(Locale.US, "Total: $%.0f\n\n", total));
+                        }
+                        mostrarModalAltom(
+                                "Mis Pedidos Realizados",
+                                queryDocumentSnapshots.size() + " solicitud(es) registrada(s)",
+                                detalle.toString().trim()
+                        );
+                    } else if (!CarritoManager.getInstance().getHistorialPedidos().isEmpty()) {
+                        StringBuilder lista = new StringBuilder();
+                        double suma = 0;
+                        for (Producto p : CarritoManager.getInstance().getHistorialPedidos()) {
+                            lista.append("   • ").append(p.getNombre())
+                                    .append(" (x").append(p.getCantidad()).append(") - ")
+                                    .append(String.format(Locale.US, "$%.0f", p.getSubtotal()))
+                                    .append("\n");
+                            suma += p.getSubtotal();
+                        }
+                        lista.append(String.format(Locale.US, "\nEstado: Pagado (Webpay Plus)\nTotal: $%.0f", suma));
+                        mostrarModalAltom("Mis Pedidos Realizados", "Historial de la sesión actual", lista.toString().trim());
+                    } else {
+                        Toast.makeText(PerfilActivity.this, "Aún no tienes pedidos registrados", Toast.LENGTH_SHORT).show();
+                    }
+                })
+                .addOnFailureListener(e -> {
+                    if (!CarritoManager.getInstance().getHistorialPedidos().isEmpty()) {
+                        StringBuilder lista = new StringBuilder();
+                        double suma = 0;
+                        for (Producto p : CarritoManager.getInstance().getHistorialPedidos()) {
+                            lista.append("   • ").append(p.getNombre())
+                                    .append(" (x").append(p.getCantidad()).append(") - ")
+                                    .append(String.format(Locale.US, "$%.0f", p.getSubtotal()))
+                                    .append("\n");
+                            suma += p.getSubtotal();
+                        }
+                        lista.append(String.format(Locale.US, "\nEstado: Pagado (Webpay Plus)\nTotal: $%.0f", suma));
+                        mostrarModalAltom("Mis Pedidos Realizados", "Historial de la sesión actual", lista.toString().trim());
+                    } else {
+                        Toast.makeText(PerfilActivity.this, "Aún no tienes pedidos registrados", Toast.LENGTH_SHORT).show();
+                    }
+                });
+    }
+
+    private void mostrarModalAltom(String titulo, String subtitulo, String contenido) {
+        Dialog dialog = new Dialog(this);
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        dialog.setContentView(R.layout.dialog_mis_pedidos);
+
+        if (dialog.getWindow() != null) {
+            dialog.getWindow().setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+            dialog.getWindow().setLayout(
+                    (int) (getResources().getDisplayMetrics().widthPixels * 0.90),
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+            );
+        }
+
+        TextView tvTitulo = dialog.findViewById(R.id.tvDialogTitulo);
+        TextView tvSub = dialog.findViewById(R.id.tvDialogSubtitulo);
+        TextView tvBody = dialog.findViewById(R.id.tvDialogContenido);
+        Button btnCerrar = dialog.findViewById(R.id.btnDialogCerrar);
+
+        if (tvTitulo != null) tvTitulo.setText(titulo);
+        if (tvSub != null) tvSub.setText(subtitulo);
+        if (tvBody != null) tvBody.setText(contenido);
+        if (btnCerrar != null) btnCerrar.setOnClickListener(v -> dialog.dismiss());
+
+        dialog.show();
+    }
+}

@@ -1,0 +1,12 @@
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- Base application theme. -->
+    <style name="Base.Theme.ProyectoAltom" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/altom_orange</item>
+        <item name="colorSecondary">@color/altom_amber</item>
+        <item name="android:statusBarColor">@color/altom_background</item>
+        <item name="android:navigationBarColor">@color/altom_background</item>
+        <item name="android:windowBackground">@color/altom_background</item>
+    </style>
+
+    <style name="Theme.ProyectoAltom" parent="Base.Theme.ProyectoAltom" />
+</resources>
