@@ -1,0 +1,55 @@
+# =========================================================================
+# Android & Gradle Build Artifacts
+# =========================================================================
+*.apk
+*.ap_
+*.aab
+*.dex
+*.class
+bin/
+gen/
+out/
+build/
+*/build/
+.gradle/
+buildOutputCleanup/
+captures/
+.externalNativeBuild/
+.cxx/
+
+# =========================================================================
+# IDE & Environment Files (Android Studio / IntelliJ)
+# =========================================================================
+*.iml
+.idea/
+*.ipr
+*.iws
+
+# OS Generated Files
+.DS_Store
+Thumbs.db
+ehthumbs.db
+
+# =========================================================================
+# Security, Credentials, API Keys & Secret Config
+# =========================================================================
+# Android Local Properties (Contains local SDK path)
+local.properties
+/local.properties
+
+# Google Services / Firebase API Keys
+google-services.json
+**/google-services.json
+!google-services.json.example
+
+# Private Keys & Keystores
+*.jks
+*.keystore
+*.key
+*.p12
+*.pem
+
+# Configuration & Secrets properties
+secrets.properties
+apikey.properties
+*.log

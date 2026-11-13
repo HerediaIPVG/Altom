@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Creado para darle el efecto blanco difuminado a la app -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <gradient
+        android:startColor="#FFFFFF"
+        android:centerColor="#FAFAFA"
+        android:endColor="#E8E8E8"
+        android:angle="270" /> <!-- El ángulo 270 hace que caiga de arriba hacia abajo -->
+</shape>
