@@ -30,7 +30,7 @@ import java.util.Map;
 public class PerfilActivity extends AppCompatActivity {
 
     private ImageView ivFotoPerfil;
-    private TextView tvNombre, tvCorreo, tvMisPedidos, tvIrACarritoPerfil, tvMetodosPago;
+    private TextView tvNombre, tvCorreo, tvMisPedidos, tvEstadoBicicleta, tvIrACarritoPerfil, tvMetodosPago;
     private Button btnCerrarSesion;
     private ImageButton btnVolver;
     private FirebaseFirestore db;
@@ -46,6 +46,7 @@ public class PerfilActivity extends AppCompatActivity {
         tvNombre = findViewById(R.id.tvNombre);
         tvCorreo = findViewById(R.id.tvCorreo);
         tvMisPedidos = findViewById(R.id.tvMisPedidos);
+        tvEstadoBicicleta = findViewById(R.id.tvEstadoBicicleta);
         tvIrACarritoPerfil = findViewById(R.id.tvIrACarritoPerfil);
         tvMetodosPago = findViewById(R.id.tvMetodosPago);
         btnCerrarSesion = findViewById(R.id.btnCerrarSesion);
@@ -69,13 +70,18 @@ public class PerfilActivity extends AppCompatActivity {
 
         btnVolver.setOnClickListener(v -> finish());
 
+        if (tvEstadoBicicleta != null) {
+            tvEstadoBicicleta.setOnClickListener(v -> {
+                startActivity(new Intent(PerfilActivity.this, EsdadoActivity.class));
+            });
+        }
+
         if (tvIrACarritoPerfil != null) {
             tvIrACarritoPerfil.setOnClickListener(v -> {
                 startActivity(new Intent(PerfilActivity.this, Carrito.class));
             });
         }
 
-        // Consultar pedidos en Firebase Firestore o historial de sesión
         tvMisPedidos.setOnClickListener(v -> cargarYMostrarPedidos(user));
 
         if (tvMetodosPago != null) {
@@ -83,10 +89,10 @@ public class PerfilActivity extends AppCompatActivity {
                     "Métodos de Pago ALTOM",
                     "Pasarelas y medios disponibles",
                     "• Webpay Plus (Transbank) - Débito Redcompra y CuentaRUT [Simulado en App]\n" +
-                    "• Tarjetas de Crédito Bancarias (Visa, Mastercard) [Simulado en App]\n" +
-                    "• Mercado Pago Chile / Onepay QR [Simulado en App]\n" +
-                    "• Transferencia Bancaria Electrónica\n" +
-                    "• Pago presencial POS / Efectivo en taller ALTOM"
+                            "• Tarjetas de Crédito Bancarias (Visa, Mastercard) [Simulado en App]\n" +
+                            "• Mercado Pago Chile / Onepay QR [Simulado en App]\n" +
+                            "• Transferencia Bancaria Electrónica\n" +
+                            "• Pago presencial POS / Efectivo en taller ALTOM"
             ));
         }
 
@@ -136,11 +142,13 @@ public class PerfilActivity extends AppCompatActivity {
 
                             Object itemsObj = doc.get("items");
                             if (itemsObj instanceof List) {
-                                List<Map<String, Object>> items = (List<Map<String, Object>>) itemsObj;
-                                for (Map<String, Object> item : items) {
-                                    String nombre = item.get("nombre") != null ? String.valueOf(item.get("nombre")) : "Servicio";
-                                    long cantidad = item.get("cantidad") instanceof Number ? ((Number) item.get("cantidad")).longValue() : 1L;
-                                    detalle.append("   • ").append(nombre).append(" (x").append(cantidad).append(")\n");
+                                for (Object itemObj : (List<?>) itemsObj) {
+                                    if (itemObj instanceof Map) {
+                                        Map<?, ?> item = (Map<?, ?>) itemObj;
+                                        String nombre = item.get("nombre") != null ? String.valueOf(item.get("nombre")) : "Servicio";
+                                        long cantidad = item.get("cantidad") instanceof Number ? ((Number) item.get("cantidad")).longValue() : 1L;
+                                        detalle.append("   • ").append(nombre).append(" (x").append(cantidad).append(")\n");
+                                    }
                                 }
                             }
                             detalle.append(String.format(Locale.US, "Total: $%.0f\n\n", total));
