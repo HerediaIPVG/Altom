@@ -31,6 +31,7 @@ import com.google.firebase.Timestamp;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.firestore.FirebaseFirestore;
+import com.google.firebase.firestore.DocumentSnapshot;
 
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
@@ -308,10 +309,72 @@ public class Carrito extends AppCompatActivity {
 
         if (btnFinalizar != null) {
             btnFinalizar.setOnClickListener(v -> {
+                FirebaseUser usuarioActual = FirebaseAuth.getInstance().getCurrentUser();
+                String correoCliente = (usuarioActual != null && usuarioActual.getEmail() != null) ? usuarioActual.getEmail() : "";
+                String nombreCli = (usuarioActual != null && usuarioActual.getDisplayName() != null) ? usuarioActual.getDisplayName() : "CLIENTE ALTOM";
+
+                String fechaHoraActual = new SimpleDateFormat("dd/MM/yyyy HH:mm:ss", Locale.getDefault()).format(new Date());
+
+                // 1. Voucher para el cliente
+                String cuerpoVoucherCliente = "Hola " + nombreCli + ",\n\n" +
+                        "¡Gracias por tu pago en Taller ALTOM!\n\n" +
+                        "====================================\n" +
+                        "       VOUCHER WEBPAY PLUS\n" +
+                        "   TRANSBANK SANTIAGO DE CHILE\n" +
+                        "====================================\n" +
+                        "Comercio:       Taller ALTOM SpA\n" +
+                        "RUT Comercio:   77.419.820-K\n" +
+                        "Fecha / Hora:   " + fechaHoraActual + "\n" +
+                        "Total Pagado:   " + totalFormateado + "\n" +
+                        "====================================\n" +
+                        "RESPUESTA:      TRANSACCIÓN EXITOSA\n" +
+                        "====================================\n\n" +
+                        "Hemos registrado tu orden con éxito. Nos pondremos en contacto contigo para coordinar el trabajo.\n" +
+                        "Saludos cordiales,\nEquipo Taller ALTOM";
+
+                if (!correoCliente.isEmpty()) {
+                    EnviarCorreo.enviar(
+                            correoCliente,
+                            "Comprobante de Pago - Taller ALTOM",
+                            cuerpoVoucherCliente
+                    );
+                }
+
+                // 2. Aviso automático para todos los trabajadores registrados en Firestore
+                FirebaseFirestore.getInstance().collection("trabajadores")
+                        .get()
+                        .addOnSuccessListener(queryDocumentSnapshots -> {
+                            for (DocumentSnapshot doc : queryDocumentSnapshots) {
+                                String correoTrabajador = doc.getString("correo");
+                                if (correoTrabajador != null && !correoTrabajador.isEmpty()) {
+                                    String cuerpoAvisoTrabajador = "¡ALERTA DE NUEVO PEDIDO!\n\n" +
+                                            "Se ha registrado una venta exitosa en el sistema.\n\n" +
+                                            "------------------------------------\n" +
+                                            "Cliente:        " + nombreCli + "\n" +
+                                            "Correo Cliente: " + correoCliente + "\n" +
+                                            "Fecha / Hora:   " + fechaHoraActual + "\n" +
+                                            "Monto Total:    " + totalFormateado + "\n" +
+                                            "------------------------------------\n\n" +
+                                            "Por favor, procedan a revisar el pedido para coordinar el trabajo con el cliente.\n" +
+                                            "Sistema Automático - Taller ALTOM";
+
+                                    EnviarCorreo.enviar(
+                                            correoTrabajador,
+                                            "[NUEVO PEDIDO] - Taller ALTOM",
+                                            cuerpoAvisoTrabajador
+                                    );
+                                }
+                            }
+                        })
+                        .addOnFailureListener(e -> {
+                            // Si falla la lectura de trabajadores, el pago igual continúa sin interrumpir al usuario
+                            e.printStackTrace();
+                        });
+
                 dialog.dismiss();
                 CarritoManager.getInstance().registrarCompraEnHistorial();
                 actualizarVista();
-                Toast.makeText(Carrito.this, "¡Pago registrado con éxito en ALTOM!", Toast.LENGTH_LONG).show();
+                Toast.makeText(Carrito.this, "¡Pago exitoso! Correos de notificación enviados.", Toast.LENGTH_LONG).show();
                 finish();
             });
         }
