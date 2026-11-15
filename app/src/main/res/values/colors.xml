@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+
+    <!-- Paleta propia del proyecto ALTOM -->
+    <color name="altom_background">#FF121212</color>
+    <color name="altom_surface">#FF212121</color>
+    <color name="altom_surface_elevated">#FF1E1E1E</color>
+    <color name="altom_surface_control">#FF2C2C2C</color>
+    <color name="altom_orange">#FFF35600</color>
+    <color name="altom_orange_secondary">#FFEA701F</color>
+    <color name="altom_amber">#FFFFC107</color>
+    <color name="altom_text_primary">#FFFFFFFF</color>
+    <color name="altom_text_secondary">#FFB0B0B0</color>
+    <color name="altom_text_muted">#FF9E9E9E</color>
+    <color name="altom_divider">#FF333333</color>
+    <color name="altom_danger">#FFFF5252</color>
+
+    <!-- Colores para Simulación Webpay Plus / Transbank -->
+    <color name="transbank_red">#D91E18</color>
+    <color name="webpay_blue">#006699</color>
+    <color name="status_success">#2ECC71</color>
+    <color name="status_rejected">#E74C3C</color>
+</resources>
