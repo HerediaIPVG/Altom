@@ -37,12 +37,24 @@ public class CatalogoActivity extends AppCompatActivity {
     // Mensaje predeterminado para agendar o coordinar la reparación de una bicicleta
     public static final String WHATSAPP_MENSAJE_DEFAULT = "Hola Taller ALTOM, me gustaría coordinar y agendar la reparación de mi bicicleta.";
 
+    // ==========================================================
+    // CONSTANTES DE UBICACIÓN DEL TALLER (FÁCILMENTE EDITABLES)
+    // ==========================================================
+    // Coordenadas geográficas del taller de reparaciones (Latitud y Longitud)
+    // Coordenadas de ejemplo: Concepción, Chile (cercano a Instituto Profesional Virginio Gómez)
+    public static final String TALLER_LATITUD = "-36.8261";
+    public static final String TALLER_LONGITUD = "-73.0503";
+
+    // Nombre identificador del local/taller para la búsqueda en mapas
+    public static final String TALLER_NOMBRE = "Taller de Bicicletas ALTOM";
+
     private RecyclerView rvProductos;
     private ProductoAdapter adapter;
     private List<Producto> listaProductos;
     private FirebaseFirestore db;
     private Button btnComprar;
     private Button btnWhatsApp;
+    private Button btnMaps;
     private ImageView ivIconoPerfil;
     private ImageView ivIconoCarrito;
     private TextView tvBadgeCarrito;
@@ -56,6 +68,7 @@ public class CatalogoActivity extends AppCompatActivity {
         rvProductos = findViewById(R.id.rvProductos);
         btnComprar = findViewById(R.id.btnComprar);
         btnWhatsApp = findViewById(R.id.btnWhatsApp);
+        btnMaps = findViewById(R.id.btnMaps);
         ivIconoPerfil = findViewById(R.id.ivIconoPerfil);
         ivIconoCarrito = findViewById(R.id.imageView3);
         tvBadgeCarrito = findViewById(R.id.tvBadgeCarrito);
@@ -93,6 +106,11 @@ public class CatalogoActivity extends AppCompatActivity {
         if (btnWhatsApp != null) {
             btnWhatsApp.setOnClickListener(v -> contactarPorWhatsApp());
         }
+
+        // 6. Botón para ver la ubicación del taller en Google Maps
+        if (btnMaps != null) {
+            btnMaps.setOnClickListener(v -> abrirUbicacionTaller());
+        }
     }
 
     /**
@@ -128,6 +146,33 @@ public class CatalogoActivity extends AppCompatActivity {
             }
         } catch (Exception e) {
             Toast.makeText(this, "Error al abrir WhatsApp: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    /**
+     * Abre Google Maps apuntando a las coordenadas y nombre del local del taller de reparaciones.
+     * Si la aplicación oficial de Google Maps no está instalada, captura ActivityNotFoundException
+     * y utiliza como respaldo el navegador web con la URL directa de Google Maps.
+     */
+    private void abrirUbicacionTaller() {
+        try {
+            // Intent con esquema geo apuntando a las coordenadas y búsqueda del taller
+            String uriGeo = "geo:" + TALLER_LATITUD + "," + TALLER_LONGITUD + "?q=" + Uri.encode(TALLER_LATITUD + "," + TALLER_LONGITUD + "(" + TALLER_NOMBRE + ")");
+            Intent mapIntent = new Intent(Intent.ACTION_VIEW, Uri.parse(uriGeo));
+            mapIntent.setPackage("com.google.android.apps.maps");
+
+            startActivity(mapIntent);
+        } catch (ActivityNotFoundException e) {
+            // Respaldo en navegador web en caso de no contar con Google Maps instalado
+            try {
+                String urlWebMaps = "https://www.google.com/maps/search/?api=1&query=" + TALLER_LATITUD + "," + TALLER_LONGITUD;
+                Intent webIntent = new Intent(Intent.ACTION_VIEW, Uri.parse(urlWebMaps));
+                startActivity(webIntent);
+            } catch (Exception ex) {
+                Toast.makeText(this, "No se encontró una aplicación de mapas ni navegador web disponible", Toast.LENGTH_LONG).show();
+            }
+        } catch (Exception e) {
+            Toast.makeText(this, "Error al abrir la ubicación del taller: " + e.getMessage(), Toast.LENGTH_SHORT).show();
         }
     }
 
