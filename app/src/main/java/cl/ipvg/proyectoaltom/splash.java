@@ -21,7 +21,7 @@ public class splash extends AppCompatActivity {
             if (isFinishing() || isDestroyed()) return;
             FirebaseUser currentUser = FirebaseAuth.getInstance().getCurrentUser();
             Intent intent;
-            if (currentUser != null) {
+            if (currentUser != null && !currentUser.isAnonymous()) {
                 intent = new Intent(splash.this, CatalogoActivity.class);
             } else {
                 intent = new Intent(splash.this, MainActivity.class);

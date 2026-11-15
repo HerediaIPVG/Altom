@@ -12,10 +12,12 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.bumptech.glide.Glide;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FirebaseFirestore;
+import com.google.firebase.firestore.ListenerRegistration;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -27,12 +29,12 @@ public class CatalogoActivity extends AppCompatActivity {
     private ProductoAdapter adapter;
     private List<Producto> listaProductos;
     private FirebaseFirestore db;
+    private ListenerRegistration serviciosListener;
     private Button btnComprar;
     private ImageView ivIconoPerfil;
     private ImageView ivIconoCarrito;
     private TextView tvBadgeCarrito;
 
-    // VARIABLE PARA CONTROLAR EL MODO INVITADO
     private boolean esInvitado = false;
 
     @Override
@@ -40,51 +42,60 @@ public class CatalogoActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_catalogo1);
 
-        // VERIFICAMOS SI ENTRO POR EL MODO DEMO
-        esInvitado = getIntent().getBooleanExtra("ES_INVITADO", false);
+        FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
+        if (user == null || user.isAnonymous() || getIntent().getBooleanExtra("ES_INVITADO", false)) {
+            esInvitado = true;
+        }
 
-        // 1. Enlazar vistas
         rvProductos = findViewById(R.id.rvProductos);
         btnComprar = findViewById(R.id.btnComprar);
         ivIconoPerfil = findViewById(R.id.ivIconoPerfil);
         ivIconoCarrito = findViewById(R.id.imageView3);
         tvBadgeCarrito = findViewById(R.id.tvBadgeCarrito);
 
-        if (ivIconoPerfil != null) {
-            ivIconoPerfil.setOnClickListener(v -> {
-                startActivity(new Intent(CatalogoActivity.this, PerfilActivity.class));
-            });
+        // Si inició sesión con Google, mostramos su foto real en el encabezado
+        if (!esInvitado && user != null && user.getPhotoUrl() != null && ivIconoPerfil != null) {
+            ivIconoPerfil.setImageTintList(null);
+            Glide.with(this)
+                    .load(user.getPhotoUrl())
+                    .circleCrop()
+                    .into(ivIconoPerfil);
         }
 
-        // BLOQUEO: Clic en Carrito superior
+        // Perfil accesible para ambos (en PerfilActivity el invitado ve la opción de Iniciar Sesión)
+        if (ivIconoPerfil != null) {
+            ivIconoPerfil.setOnClickListener(v ->
+                    startActivity(new Intent(CatalogoActivity.this, PerfilActivity.class))
+            );
+        }
+
+        // Icono superior del carrito bloqueado para invitados
         if (ivIconoCarrito != null) {
             ivIconoCarrito.setOnClickListener(v -> {
                 if (esInvitado) {
-                    Toast.makeText(CatalogoActivity.this, "Modo Demo: Regístrate para comprar", Toast.LENGTH_LONG).show();
+                    Toast.makeText(CatalogoActivity.this, "Inicia sesión para usar el carrito", Toast.LENGTH_SHORT).show();
                 } else {
                     abrirPantallaCarrito();
                 }
             });
         }
 
-        // 2. Configurar RecyclerView
         rvProductos.setLayoutManager(new LinearLayoutManager(this));
         listaProductos = new ArrayList<>();
 
-        // PASAMOS LA VARIABLE esInvitado AL ADAPTADOR PARA BLOQUEAR LOS BOTONES "+"
+        // El adaptador muestra fotos y precios actualizados a todos, pero bloquea "+ Carro" si esInvitado = true
         adapter = new ProductoAdapter(listaProductos, this::actualizarTotalBoton, esInvitado);
         rvProductos.setAdapter(adapter);
 
-        // 3. Inicializar Firestore
         db = FirebaseFirestore.getInstance();
-        cargarServiciosDesdeFirestore();
+        escucharServiciosEnTiempoReal();
 
-        // 4. BLOQUEO: Botón inferior
+        // Botón inferior bloqueado para invitados
         if (btnComprar != null) {
             actualizarTotalBoton();
             btnComprar.setOnClickListener(v -> {
                 if (esInvitado) {
-                    Toast.makeText(CatalogoActivity.this, "Modo Demo: Regístrate para realizar compras", Toast.LENGTH_LONG).show();
+                    Toast.makeText(CatalogoActivity.this, "Inicia sesión para realizar compras", Toast.LENGTH_SHORT).show();
                 } else {
                     abrirPantallaCarrito();
                 }
@@ -103,15 +114,18 @@ public class CatalogoActivity extends AppCompatActivity {
         actualizarTotalBoton();
     }
 
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        if (serviciosListener != null) {
+            serviciosListener.remove();
+        }
+    }
+
     private void actualizarTotalBoton() {
-        // SI ES INVITADO, CAMBIA EL TEXTO Y OCULTA EL BADGE
         if (esInvitado) {
-            if (btnComprar != null) {
-                btnComprar.setText("Modo Demo - Solo Visualización");
-            }
-            if (tvBadgeCarrito != null) {
-                tvBadgeCarrito.setVisibility(View.GONE);
-            }
+            if (btnComprar != null) btnComprar.setText("Ver Carrito");
+            if (tvBadgeCarrito != null) tvBadgeCarrito.setVisibility(View.GONE);
             return;
         }
 
@@ -136,15 +150,19 @@ public class CatalogoActivity extends AppCompatActivity {
         }
     }
 
-    private void cargarServiciosDesdeFirestore() {
-        db.collection("servicios")
-                .get()
-                .addOnSuccessListener(queryDocumentSnapshots -> {
-                    listaProductos.clear();
-                    if (!queryDocumentSnapshots.isEmpty()) {
-                        for (DocumentSnapshot doc : queryDocumentSnapshots) {
+    private void escucharServiciosEnTiempoReal() {
+        serviciosListener = db.collection("servicios")
+                .addSnapshotListener((snapshots, error) -> {
+                    if (error != null) {
+                        cargarServiciosFallback();
+                        return;
+                    }
+
+                    if (snapshots != null && !snapshots.isEmpty()) {
+                        listaProductos.clear();
+                        for (DocumentSnapshot doc : snapshots) {
                             Producto prod = mapearDocumentoAProducto(doc);
-                            if (prod != null) {
+                            if (prod != null && prod.isActivo()) {
                                 listaProductos.add(prod);
                             }
                         }
@@ -152,27 +170,46 @@ public class CatalogoActivity extends AppCompatActivity {
                     } else {
                         cargarServiciosFallback();
                     }
-                })
-                .addOnFailureListener(e -> {
-                    cargarServiciosFallback();
                 });
     }
 
     private void cargarServiciosFallback() {
         listaProductos.clear();
-        listaProductos.add(new Producto("Mantención General Bicicleta", "Taller Bicicletas", 25000, 15, "Revisión integral..."));
-        listaProductos.add(new Producto("Regulación y Purga de Frenos", "Frenos Hidráulicos", 15000, 20, "Alineación de cálipers..."));
+        listaProductos.add(new Producto("Mantención General Bicicleta", "Taller Bicicletas", 25000, 15, "Revisión integral, desarme, limpieza profunda, lubricación de rodamientos y ajuste de cambios y frenos."));
+        listaProductos.add(new Producto("Regulación y Purga de Frenos", "Frenos Hidráulicos / Disco", 15000, 20, "Alineación de cálipers, cambio y purga de líquido de frenos mineral/DOT y reemplazo de pastillas."));
+        listaProductos.add(new Producto("Mantención de Suspensión Delantera", "Horquillas y Amortiguadores", 30000, 8, "Limpieza de barras, cambio de retenes, guardapolvos y fluido hidráulico para horquillas RockShox / Fox / Suntour."));
+        listaProductos.add(new Producto("Centrado y Tensado de Ruedas", "Ruedas y Neumáticos", 12000, 12, "Calibración y alineación milimétrica de rayos para llantas de aluminio y carbono con tensiómetro."));
+        listaProductos.add(new Producto("Ajuste de Transmisión Completa", "Transmisión y Cambios", 10000, 25, "Sincronización de piñones, pata de cambio Shimano / SRAM y regulación de cables y fundas."));
         adapter.notifyDataSetChanged();
     }
 
     private Producto mapearDocumentoAProducto(DocumentSnapshot doc) {
-        try {
-            Producto prod = doc.toObject(Producto.class);
-            if (prod != null) {
-                prod.setId(doc.getId());
-                return prod;
+        Producto prod = new Producto();
+        prod.setId(doc.getId());
+        prod.setNombre(doc.getString("nombre") != null ? doc.getString("nombre") : "Servicio ALTOM");
+        prod.setCategoria(doc.getString("categoria"));
+        prod.setDescripcion(doc.getString("descripcion"));
+        prod.setImagenUrl(doc.getString("imagenUrl") != null ? doc.getString("imagenUrl") : "");
+
+        Object precioObj = doc.get("precio");
+        if (precioObj instanceof Number) {
+            prod.setPrecio(((Number) precioObj).doubleValue());
+        } else if (precioObj instanceof String) {
+            try {
+                prod.setPrecio(Double.parseDouble(((String) precioObj).replaceAll("[^0-9.]", "")));
+            } catch (NumberFormatException ignored) {
+                prod.setPrecio(0);
             }
-        } catch (Exception ignored) { }
-        return new Producto(); // Simplificado por espacio, usa el tuyo original si quieres.
+        }
+
+        Object stockObj = doc.get("stock");
+        if (stockObj instanceof Number) {
+            prod.setStock(((Number) stockObj).intValue());
+        }
+
+        Boolean activoObj = doc.getBoolean("activo");
+        prod.setActivo(activoObj != null ? activoObj : true);
+
+        return prod;
     }
 }
