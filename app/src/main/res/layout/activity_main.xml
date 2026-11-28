@@ -7,7 +7,6 @@
     android:layout_height="match_parent"
     tools:context=".MainActivity">
 
-    <!-- VIDEO DE FONDO -->
     <VideoView
         android:id="@+id/videoFondo"
         android:layout_width="match_parent"
@@ -17,13 +16,11 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
 
-    <!-- FILTRO OSCURO PARA RESALTAR EL LOGO Y BOTÓN -->
     <View
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:background="#A6000000" />
 
-    <!-- CONTENEDOR CENTRAL -->
     <androidx.constraintlayout.widget.ConstraintLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
@@ -41,7 +38,6 @@
             app:layout_constraintTop_toTopOf="parent"
             app:srcCompat="@drawable/_417890833_341157918681079_4957488677928851726_n" />
 
-        <!-- BOTÓN DE GOOGLE COMO IMAGEN -->
         <ImageButton
             android:id="@+id/btnGoogle"
             android:layout_width="350dp"
@@ -54,13 +50,13 @@
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@+id/imageView" />
 
-        <!-- BOTÓN MODO DEMO / EVALUACIÓN PROFESOR -->
+        <!-- AHORA DICE ENTRAR COMO INVITADO -->
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnModoDemo"
             android:layout_width="320dp"
             android:layout_height="46dp"
             android:layout_marginTop="16dp"
-            android:text="Acceso Modo Evaluación / Demo"
+            android:text="Entrar como Invitado"
             android:textColor="#FFFFFF"
             android:textSize="13sp"
             android:textStyle="bold"

@@ -45,13 +45,13 @@ public class MainActivity extends AppCompatActivity {
                     if (account != null && account.getIdToken() != null) {
                         firebaseAuthWithGoogle(account.getIdToken());
                     } else {
-                        Toast.makeText(this, "No se pudo obtener el token de Google", Toast.LENGTH_SHORT).show();
+                        Toast.makeText(this, "No se pudo obtener el token", Toast.LENGTH_SHORT).show();
                     }
                 } catch (ApiException e) {
                     if (e.getStatusCode() == 10) {
-                        Toast.makeText(this, "Huella SHA-1 no registrada en Firebase (Código 10). Usa 'Acceso Modo Evaluación'", Toast.LENGTH_LONG).show();
+                        Toast.makeText(this, "Error de Google. Usa 'Entrar como Invitado'", Toast.LENGTH_LONG).show();
                     } else {
-                        Toast.makeText(this, "Inicio de sesión cancelado (Código: " + e.getStatusCode() + ")", Toast.LENGTH_LONG).show();
+                        Toast.makeText(this, "Inicio de sesión cancelado", Toast.LENGTH_LONG).show();
                     }
                 }
             });
@@ -68,7 +68,6 @@ public class MainActivity extends AppCompatActivity {
             return insets;
         });
 
-        // Configuración del video de fondo
         videoFondo = findViewById(R.id.videoFondo);
         String videoPath = "android.resource://" + getPackageName() + "/" + R.raw.fondo;
         Uri uri = Uri.parse(videoPath);
@@ -89,19 +88,19 @@ public class MainActivity extends AppCompatActivity {
         btnGoogle.setOnClickListener(v -> iniciarSesionGoogle());
 
         if (btnModoDemo != null) {
-            btnModoDemo.setOnClickListener(v -> entrarModoDemo());
+            btnModoDemo.setOnClickListener(v -> entrarComoInvitado());
         }
     }
 
-    private void entrarModoDemo() {
+    private void entrarComoInvitado() {
         mAuth.signInAnonymously()
                 .addOnSuccessListener(authResult -> {
-                    Toast.makeText(MainActivity.this, "Bienvenido a ALTOM (Modo Evaluación)", Toast.LENGTH_SHORT).show();
-                    irAlCatalogo();
+                    Toast.makeText(MainActivity.this, "Has entrado como Invitado", Toast.LENGTH_SHORT).show();
+                    irAlCatalogo(true);
                 })
                 .addOnFailureListener(e -> {
-                    Toast.makeText(MainActivity.this, "Bienvenido a ALTOM (Modo Invitado)", Toast.LENGTH_SHORT).show();
-                    irAlCatalogo();
+                    Toast.makeText(MainActivity.this, "Has entrado como Invitado", Toast.LENGTH_SHORT).show();
+                    irAlCatalogo(true);
                 });
     }
 
@@ -109,8 +108,8 @@ public class MainActivity extends AppCompatActivity {
     protected void onStart() {
         super.onStart();
         FirebaseUser currentUser = mAuth.getCurrentUser();
-        if (currentUser != null) {
-            irAlCatalogo();
+        if (currentUser != null && !currentUser.isAnonymous()) {
+            irAlCatalogo(false);
         }
     }
 
@@ -143,15 +142,16 @@ public class MainActivity extends AppCompatActivity {
                         FirebaseUser user = mAuth.getCurrentUser();
                         String nombre = (user != null && user.getDisplayName() != null) ? user.getDisplayName() : "";
                         Toast.makeText(MainActivity.this, "Bienvenido " + nombre, Toast.LENGTH_SHORT).show();
-                        irAlCatalogo();
+                        irAlCatalogo(false);
                     } else {
-                        Toast.makeText(MainActivity.this, "Fallo en la autenticación con Firebase", Toast.LENGTH_SHORT).show();
+                        Toast.makeText(MainActivity.this, "Fallo en la autenticación", Toast.LENGTH_SHORT).show();
                     }
                 });
     }
 
-    private void irAlCatalogo() {
+    private void irAlCatalogo(boolean esInvitado) {
         Intent intentCatalogo = new Intent(MainActivity.this, CatalogoActivity.class);
+        intentCatalogo.putExtra("ES_INVITADO", esInvitado);
         startActivity(intentCatalogo);
         finish();
     }

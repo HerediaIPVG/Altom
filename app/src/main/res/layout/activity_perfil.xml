@@ -3,29 +3,29 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#121212"
+    android:background="#F4F5F7"
     android:orientation="vertical"
     android:paddingTop="32dp"
     android:paddingHorizontal="20dp"
     android:paddingBottom="20dp">
 
-    <!-- Título superior fuera de la tarjeta -->
+    <!-- Título superior -->
     <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginBottom="16dp"
         android:gravity="center"
         android:text="Información de la Cuenta"
-        android:textColor="#FFFFFF"
+        android:textColor="#1A1A1A"
         android:textSize="22sp"
         android:textStyle="bold" />
 
-    <!-- Tarjeta principal con la estética oscura/naranja ALTOM -->
+    <!-- Tarjeta principal blanca -->
     <androidx.cardview.widget.CardView
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         app:cardCornerRadius="24dp"
-        app:cardBackgroundColor="#212121"
+        app:cardBackgroundColor="#FFFFFF"
         app:cardElevation="6dp">
 
         <LinearLayout
@@ -34,7 +34,7 @@
             android:orientation="vertical"
             android:padding="24dp">
 
-            <!-- Botón Volver y Título -->
+            <!-- Botón Volver y Título de Tarjeta -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -56,7 +56,7 @@
                     android:layout_weight="1"
                     android:gravity="center"
                     android:text="Mi Cuenta ALTOM"
-                    android:textColor="#FFFFFF"
+                    android:textColor="#1A1A1A"
                     android:textSize="20sp"
                     android:textStyle="bold" />
 
@@ -72,7 +72,9 @@
                 android:layout_height="110dp"
                 android:layout_gravity="center"
                 android:layout_marginTop="24dp"
-                android:src="@drawable/ic_perfil_blanco" />
+                android:contentDescription="Foto de Perfil"
+                android:src="@drawable/ic_perfil_blanco"
+                app:tint="#1A1A1A" />
 
             <TextView
                 android:id="@+id/tvNombre"
@@ -81,7 +83,7 @@
                 android:layout_marginTop="14dp"
                 android:gravity="center"
                 android:text="Usuario ALTOM"
-                android:textColor="#FFFFFF"
+                android:textColor="#1A1A1A"
                 android:textSize="20sp"
                 android:textStyle="bold" />
 
@@ -92,7 +94,7 @@
                 android:layout_marginTop="4dp"
                 android:gravity="center"
                 android:text="Sin sesión activa"
-                android:textColor="#B0B0B0"
+                android:textColor="#757575"
                 android:textSize="15sp" />
 
             <!-- Opciones del menú -->
@@ -100,17 +102,36 @@
                 android:id="@+id/tvMisPedidos"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="32dp"
+                android:layout_marginTop="28dp"
                 android:background="?attr/selectableItemBackground"
                 android:clickable="true"
                 android:focusable="true"
                 android:paddingVertical="14dp"
                 android:paddingHorizontal="8dp"
                 android:text="Mis Pedidos"
-                android:textColor="#FFFFFF"
+                android:textColor="#1A1A1A"
                 android:textSize="17sp"
                 android:textStyle="bold"
                 app:drawableStartCompat="@android:drawable/ic_menu_agenda"
+                app:drawableTint="#F35600"
+                android:drawablePadding="16dp" />
+
+            <!-- Estado de mi Bicicleta (Nicola San Martín) -->
+            <TextView
+                android:id="@+id/tvEstadoBicicleta"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:background="?attr/selectableItemBackground"
+                android:clickable="true"
+                android:focusable="true"
+                android:paddingHorizontal="8dp"
+                android:paddingVertical="14dp"
+                android:text="Estado de mi Bicicleta"
+                android:textColor="#1A1A1A"
+                android:textSize="17sp"
+                android:textStyle="bold"
+                app:drawableStartCompat="@android:drawable/ic_menu_manage"
                 app:drawableTint="#F35600"
                 android:drawablePadding="16dp" />
 
@@ -125,7 +146,7 @@
                 android:paddingVertical="14dp"
                 android:paddingHorizontal="8dp"
                 android:text="Mi Carrito de Compras"
-                android:textColor="#FFFFFF"
+                android:textColor="#1A1A1A"
                 android:textSize="17sp"
                 android:textStyle="bold"
                 app:drawableStartCompat="@drawable/ic_carrito_blanco"
@@ -143,28 +164,48 @@
                 android:paddingVertical="14dp"
                 android:paddingHorizontal="8dp"
                 android:text="Métodos de Pago"
-                android:textColor="#FFFFFF"
+                android:textColor="#1A1A1A"
                 android:textSize="17sp"
                 android:textStyle="bold"
                 app:drawableStartCompat="@android:drawable/ic_menu_myplaces"
                 app:drawableTint="#F35600"
                 android:drawablePadding="16dp" />
 
+            <!-- BOTÓN PANEL ADMINISTRADOR (Diego) -->
+            <TextView
+                android:id="@+id/tvPanelAdmin"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:background="?attr/selectableItemBackground"
+                android:clickable="true"
+                android:focusable="true"
+                android:paddingVertical="14dp"
+                android:paddingHorizontal="8dp"
+                android:text="Gestión de Administrador"
+                android:textColor="#F35600"
+                android:textSize="17sp"
+                android:textStyle="bold"
+                app:drawableStartCompat="@android:drawable/ic_menu_edit"
+                app:drawableTint="#F35600"
+                android:drawablePadding="16dp"
+                android:visibility="gone" />
+
             <Space
                 android:layout_width="match_parent"
                 android:layout_height="0dp"
                 android:layout_weight="1" />
 
-            <!-- Botón Cerrar Sesión -->
+            <!-- Botón Inferior de Cierre / Inicio de Sesión -->
             <Button
                 android:id="@+id/btnCerrarSesion"
                 android:layout_width="match_parent"
-                android:layout_height="54dp"
+                android:layout_height="52dp"
                 android:backgroundTint="#F35600"
                 android:text="Cerrar Sesión"
                 android:textAllCaps="false"
                 android:textColor="#FFFFFF"
-                android:textSize="17sp"
+                android:textSize="16sp"
                 android:textStyle="bold"
                 app:cornerRadius="26dp" />
 

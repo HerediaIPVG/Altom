@@ -1,7 +1,6 @@
 package cl.ipvg.proyectoaltom;
 
 import android.app.Dialog;
-import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
 import android.os.Bundle;
@@ -30,8 +29,10 @@ import com.google.android.material.snackbar.Snackbar;
 import com.google.firebase.Timestamp;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
+import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FirebaseFirestore;
 
+import java.text.Normalizer;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Date;
@@ -40,9 +41,14 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
+/**
+ * Actividad encargada de gestionar el carrito de compras, la pasarela de pago simulada
+ * (Webpay Plus / Mercado Pago), el registro de pedidos en Cloud Firestore, el envío de
+ * comprobantes por correo electrónico y la activación automática del seguimiento de
+ * bicicleta cuando se contrata "Mantención General" o servicios de "200hrs".
+ */
 public class Carrito extends AppCompatActivity {
 
-    // Listas estáticas sincronizadas con CarritoManager por compatibilidad
     public static List<Producto> productosSeleccionados = new ArrayList<>();
     public static List<Producto> historialPedidos = new ArrayList<>();
 
@@ -78,7 +84,6 @@ public class Carrito extends AppCompatActivity {
 
         db = FirebaseFirestore.getInstance();
 
-        // Enlazar vistas del layout activity_carrito.xml
         rvProductosCarrito = findViewById(R.id.rvProductosCarrito);
         tvPrecioTotal = findViewById(R.id.tvPrecioTotal);
         tvCantidadTotalItems = findViewById(R.id.tvCantidadTotalItems);
@@ -106,7 +111,6 @@ public class Carrito extends AppCompatActivity {
 
         actualizarVista();
 
-        // Vaciar carrito con opción Deshacer mediante Snackbar
         btnVaciarCarro.setOnClickListener(v -> {
             if (listaCarro.isEmpty()) return;
 
@@ -119,7 +123,11 @@ public class Carrito extends AppCompatActivity {
             actualizarVista();
 
             View rootView = findViewById(R.id.rootCarrito);
-            Snackbar snackbar = Snackbar.make(rootView != null ? rootView : v, "Se vació tu carrito de compras", Snackbar.LENGTH_LONG);
+            Snackbar snackbar = Snackbar.make(
+                    rootView != null ? rootView : v,
+                    "Se vació tu carrito de compras",
+                    Snackbar.LENGTH_LONG
+            );
             snackbar.setBackgroundTint(Color.parseColor("#212121"));
             snackbar.setTextColor(Color.WHITE);
             snackbar.setActionTextColor(Color.parseColor("#F35600"));
@@ -130,7 +138,6 @@ public class Carrito extends AppCompatActivity {
             snackbar.show();
         });
 
-        // Botón Confirmar Compra: Abre la Pasarela Oficial Simulada Webpay Plus / Transbank
         btnConfirmarCompra.setOnClickListener(v -> {
             if (listaCarro.isEmpty()) {
                 Toast.makeText(this, "Tu carrito está vacío", Toast.LENGTH_SHORT).show();
@@ -140,9 +147,6 @@ public class Carrito extends AppCompatActivity {
         });
     }
 
-    /**
-     * Despliega el modal interactivo de Webpay Plus (Transbank) / Mercado Pago.
-     */
     private void abrirPasarelaWebpayPlus() {
         Dialog dialog = new Dialog(this);
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
@@ -156,7 +160,6 @@ public class Carrito extends AppCompatActivity {
             );
         }
 
-        // Secciones del diálogo
         LinearLayout layoutFormulario = dialog.findViewById(R.id.layoutFormularioPago);
         LinearLayout layoutCargando = dialog.findViewById(R.id.layoutCargandoPago);
         LinearLayout layoutVoucher = dialog.findViewById(R.id.layoutVoucherExito);
@@ -192,7 +195,6 @@ public class Carrito extends AppCompatActivity {
                 ? user.getDisplayName() : "CLIENTE ALTOM";
         if (tvTitularVisual != null) tvTitularVisual.setText(nombreUsuario.toUpperCase());
 
-        // Cambio interactivo entre Débito Redcompra, Crédito y Mercado Pago
         if (rgMetodoPago != null) {
             rgMetodoPago.setOnCheckedChangeListener((group, checkedId) -> {
                 if (checkedId == R.id.rbDebito) {
@@ -214,7 +216,6 @@ public class Carrito extends AppCompatActivity {
             });
         }
 
-        // PROCESAR PAGO CON ÉXITO (Simulación oficial Transbank)
         if (btnProcesar != null) {
             btnProcesar.setOnClickListener(v -> {
                 layoutFormulario.setVisibility(View.GONE);
@@ -243,10 +244,8 @@ public class Carrito extends AppCompatActivity {
                     String buyOrder = "ALTOM-" + ((int) (Math.random() * 900000) + 100000);
                     String fechaHoraActual = new SimpleDateFormat("dd/MM/yyyy HH:mm:ss", Locale.getDefault()).format(new Date());
 
-                    // Registrar en Firebase Firestore
                     guardarPedidoEnFirebase(buyOrder, String.valueOf(codigoAuth), metodoSeleccionado, ultimos4, total);
 
-                    // Formatear comprobante Voucher tipo Transbank
                     String voucher = "====================================\n" +
                             "       VOUCHER WEBPAY PLUS\n" +
                             "   TRANSBANK SANTIAGO DE CHILE\n" +
@@ -273,7 +272,6 @@ public class Carrito extends AppCompatActivity {
             });
         }
 
-        // SIMULAR RECHAZO (Prueba de error bancario)
         if (btnSimularRechazo != null) {
             btnSimularRechazo.setOnClickListener(v -> {
                 layoutFormulario.setVisibility(View.GONE);
@@ -308,10 +306,66 @@ public class Carrito extends AppCompatActivity {
 
         if (btnFinalizar != null) {
             btnFinalizar.setOnClickListener(v -> {
+                FirebaseUser usuarioActual = FirebaseAuth.getInstance().getCurrentUser();
+                String correoCliente = (usuarioActual != null && usuarioActual.getEmail() != null) ? usuarioActual.getEmail() : "";
+                String nombreCli = (usuarioActual != null && usuarioActual.getDisplayName() != null) ? usuarioActual.getDisplayName() : "CLIENTE ALTOM";
+                String fechaHoraActual = new SimpleDateFormat("dd/MM/yyyy HH:mm:ss", Locale.getDefault()).format(new Date());
+
+                String cuerpoVoucherCliente = "Hola " + nombreCli + ",\n\n" +
+                        "¡Gracias por tu pago en Taller ALTOM!\n\n" +
+                        "====================================\n" +
+                        "       VOUCHER WEBPAY PLUS\n" +
+                        "   TRANSBANK SANTIAGO DE CHILE\n" +
+                        "====================================\n" +
+                        "Comercio:       Taller ALTOM SpA\n" +
+                        "RUT Comercio:   77.419.820-K\n" +
+                        "Fecha / Hora:   " + fechaHoraActual + "\n" +
+                        "Total Pagado:   " + totalFormateado + "\n" +
+                        "====================================\n" +
+                        "RESPUESTA:      TRANSACCIÓN EXITOSA\n" +
+                        "====================================\n\n" +
+                        "Hemos registrado tu orden con éxito. Nos pondremos en contacto contigo para coordinar el trabajo.\n" +
+                        "Saludos cordiales,\nEquipo Taller ALTOM";
+
+                if (!correoCliente.isEmpty()) {
+                    EnviarCorreo.enviar(
+                            correoCliente,
+                            "Comprobante de Pago - Taller ALTOM",
+                            cuerpoVoucherCliente
+                    );
+                }
+
+                FirebaseFirestore.getInstance().collection("trabajadores")
+                        .get()
+                        .addOnSuccessListener(queryDocumentSnapshots -> {
+                            for (DocumentSnapshot doc : queryDocumentSnapshots) {
+                                String correoTrabajador = doc.getString("correo");
+                                if (correoTrabajador != null && !correoTrabajador.isEmpty()) {
+                                    String cuerpoAvisoTrabajador = "¡ALERTA DE NUEVO PEDIDO!\n\n" +
+                                            "Se ha registrado una venta exitosa en el sistema.\n\n" +
+                                            "------------------------------------\n" +
+                                            "Cliente:        " + nombreCli + "\n" +
+                                            "Correo Cliente: " + correoCliente + "\n" +
+                                            "Fecha / Hora:   " + fechaHoraActual + "\n" +
+                                            "Monto Total:    " + totalFormateado + "\n" +
+                                            "------------------------------------\n\n" +
+                                            "Por favor, procedan a revisar el pedido para coordinar el trabajo con el cliente.\n" +
+                                            "Sistema Automático - Taller ALTOM";
+
+                                    EnviarCorreo.enviar(
+                                            correoTrabajador,
+                                            "[NUEVO PEDIDO] - Taller ALTOM",
+                                            cuerpoAvisoTrabajador
+                                    );
+                                }
+                            }
+                        })
+                        .addOnFailureListener(Throwable::printStackTrace);
+
                 dialog.dismiss();
                 CarritoManager.getInstance().registrarCompraEnHistorial();
                 actualizarVista();
-                Toast.makeText(Carrito.this, "¡Pago registrado con éxito en ALTOM!", Toast.LENGTH_LONG).show();
+                Toast.makeText(Carrito.this, "¡Pago exitoso! Correos de notificación enviados.", Toast.LENGTH_LONG).show();
                 finish();
             });
         }
@@ -322,8 +376,10 @@ public class Carrito extends AppCompatActivity {
     private void guardarPedidoEnFirebase(String buyOrder, String authCode, String metodoPago, String ultimos4, double total) {
         FirebaseUser usuario = FirebaseAuth.getInstance().getCurrentUser();
         String usuarioId = (usuario != null) ? usuario.getUid() : "invitado_demo";
-        String correoCliente = (usuario != null && usuario.getEmail() != null) ? usuario.getEmail() : "profesor.demo@altom.cl";
-        String nombreCliente = (usuario != null && usuario.getDisplayName() != null) ? usuario.getDisplayName() : "Evaluador / Cliente ALTOM";
+        String correoCliente = (usuario != null && usuario.getEmail() != null) ? usuario.getEmail() : "cliente@altom.cl";
+        String nombreCliente = (usuario != null && usuario.getDisplayName() != null && !usuario.getDisplayName().isEmpty())
+                ? usuario.getDisplayName()
+                : correoCliente;
 
         Map<String, Object> nuevoPedido = new HashMap<>();
         nuevoPedido.put("usuarioId", usuarioId);
@@ -338,7 +394,7 @@ public class Carrito extends AppCompatActivity {
         nuevoPedido.put("metodoPago", metodoPago);
         nuevoPedido.put("tarjeta", "**** **** **** " + ultimos4);
 
-        List<Map<String, Object>> detalleServicios = new ArrayList<>();
+        List detalleServicios = new ArrayList();
         for (Producto p : listaCarro) {
             Map<String, Object> item = new HashMap<>();
             item.put("id", p.getId() != null ? p.getId() : "");
@@ -347,17 +403,67 @@ public class Carrito extends AppCompatActivity {
             item.put("cantidad", p.getCantidad());
             item.put("subtotal", p.getSubtotal());
             detalleServicios.add(item);
+
+            if (usuario != null && !usuario.isAnonymous() && esServicioConSeguimiento(p.getNombre())) {
+                crearSeguimientoBicicletaEnFirebase(usuarioId, nombreCliente, correoCliente, p, buyOrder);
+            }
         }
         nuevoPedido.put("items", detalleServicios);
 
         db.collection("pedidos")
                 .add(nuevoPedido)
-                .addOnSuccessListener(documentReference -> {
-                    // Pedido sincronizado correctamente con Firestore
-                })
-                .addOnFailureListener(e -> {
-                    // Si Firestore está sin conexión, el historial local de CarritoManager conserva la compra
-                });
+                .addOnFailureListener(Throwable::printStackTrace);
+    }
+
+    private boolean esServicioConSeguimiento(String nombreServicio) {
+        if (nombreServicio == null) return false;
+        String normalizado = Normalizer.normalize(nombreServicio, Normalizer.Form.NFD)
+                .replaceAll("\\p{M}", "")
+                .toLowerCase(Locale.ROOT)
+                .trim();
+
+        boolean esMantencionGeneral = normalizado.contains("mantencion general")
+                || normalizado.contains("mantenimiento general");
+        boolean esServicio200Hrs = normalizado.contains("200");
+
+        return esMantencionGeneral || esServicio200Hrs;
+    }
+
+    private void crearSeguimientoBicicletaEnFirebase(String uidCliente,
+                                                     String nombreCliente,
+                                                     String correoCliente,
+                                                     Producto producto,
+                                                     String buyOrder) {
+        int unidades = Math.max(1, producto.getCantidad());
+        String nombreBase = producto.getNombre() != null ? producto.getNombre() : "Servicio de Taller";
+
+        for (int i = 1; i <= unidades; i++) {
+            String etiquetaServicio = (unidades > 1)
+                    ? nombreBase + " (Bicicleta #" + i + ")"
+                    : nombreBase;
+
+            Map<String, Object> seguimiento = new HashMap<>();
+            seguimiento.put("clienteId", uidCliente);
+            seguimiento.put("clienteNombre", nombreCliente);
+            seguimiento.put("clienteCorreo", correoCliente);
+            seguimiento.put("bicicleta", etiquetaServicio);
+            seguimiento.put("servicio", nombreBase);
+            seguimiento.put("ordenCompra", buyOrder);
+            seguimiento.put("fase", 1);
+            seguimiento.put("estadoTexto", "En espera");
+            seguimiento.put("entregada", false);
+            seguimiento.put("fechaIngreso", Timestamp.now());
+            seguimiento.put("fechaActualizacion", Timestamp.now());
+
+            db.collection("estado")
+                    .add(seguimiento)
+                    .addOnSuccessListener(docRef ->
+                            Toast.makeText(Carrito.this, "Seguimiento de taller activado", Toast.LENGTH_SHORT).show()
+                    )
+                    .addOnFailureListener(e ->
+                            Toast.makeText(Carrito.this, "Error al crear seguimiento: " + e.getMessage(), Toast.LENGTH_LONG).show()
+                    );
+        }
     }
 
     private void actualizarVista() {
@@ -387,7 +493,9 @@ public class Carrito extends AppCompatActivity {
             btnConfirmarCompra.setText(String.format(Locale.US, "Pagar con Webpay ($%.0f)", total));
             btnVaciarCarro.setVisibility(View.VISIBLE);
             if (tvSubtituloCarrito != null) {
-                tvSubtituloCarrito.setText(totalItems == 1 ? "1 servicio listo para pagar" : totalItems + " servicios listos para pagar");
+                tvSubtituloCarrito.setText(totalItems == 1
+                        ? "1 servicio listo para pagar"
+                        : totalItems + " servicios listos para pagar");
             }
         }
     }

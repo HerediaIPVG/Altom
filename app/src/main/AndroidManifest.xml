@@ -39,9 +39,21 @@
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
 
+        <!-- SEGUIMIENTO DE ESTADO DE BICICLETA -->
+        <activity
+            android:name=".EstadoActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
         <!-- CARRITO DE COMPRAS -->
         <activity
             android:name=".Carrito"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <!-- PANEL DE ADMINISTRADOR -->
+        <activity
+            android:name=".AdminActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
 

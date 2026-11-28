@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Tarjeta individual de seguimiento de bicicleta por usuario en el Panel Admin.
+    Muestra los datos del cliente, el servicio contratado, la fase actual y dos botones:
+      - "Cambiar Estado": permite seleccionar la fase (1 a 4) o Entregada.
+      - "Entregada": finaliza el servicio, notifica al cliente como Entregada y lo quita de la lista.
+-->
+<androidx.cardview.widget.CardView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginHorizontal="16dp"
+    android:layout_marginVertical="7dp"
+    app:cardBackgroundColor="#FFFFFF"
+    app:cardCornerRadius="16dp"
+    app:cardElevation="3dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <!-- Nombre y correo del cliente -->
+        <TextView
+            android:id="@+id/tvEstadoClienteNombre"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Nombre del Cliente"
+            android:textColor="#1A1A1A"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tvEstadoClienteCorreo"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:text="cliente@correo.com"
+            android:textColor="#757575"
+            android:textSize="12sp" />
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_marginVertical="10dp"
+            android:background="#EEEEEE" />
+
+        <!-- Servicio / Bicicleta contratada -->
+        <TextView
+            android:id="@+id/tvEstadoServicioBici"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Mantención General"
+            android:textColor="#F35600"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tvEstadoOrdenFecha"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:text="Orden: ALTOM-000000  •  Ingreso: 21/11/2026"
+            android:textColor="#888888"
+            android:textSize="12sp" />
+
+        <!-- Fase actual del trabajo -->
+        <TextView
+            android:id="@+id/tvEstadoFaseActual"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="Fase 1/4: En espera (25%)"
+            android:textColor="#E67E22"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+
+        <!-- Botones de acción para el administrador -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/btnAdminCambiarEstado"
+                android:layout_width="0dp"
+                android:layout_height="42dp"
+                android:layout_marginEnd="6dp"
+                android:layout_weight="1"
+                android:backgroundTint="#18181B"
+                android:text="Cambiar Estado"
+                android:textAllCaps="false"
+                android:textColor="#FFFFFF"
+                android:textSize="13sp"
+                android:textStyle="bold"
+                app:cornerRadius="21dp" />
+
+            <Button
+                android:id="@+id/btnAdminMarcarEntregada"
+                android:layout_width="0dp"
+                android:layout_height="42dp"
+                android:layout_marginStart="6dp"
+                android:layout_weight="1"
+                android:backgroundTint="#27AE60"
+                android:text="Entregada"
+                android:textAllCaps="false"
+                android:textColor="#FFFFFF"
+                android:textSize="13sp"
+                android:textStyle="bold"
+                app:cornerRadius="21dp" />
+        </LinearLayout>
+
+    </LinearLayout>
+</androidx.cardview.widget.CardView>
